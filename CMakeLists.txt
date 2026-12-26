@@ -8,7 +8,7 @@ set(CMAKE_MACOSX_RPATH 1)
 
 # Enable multithreaded compilation in MSVC
 if (MSVC)
-  add_definitions(/MP /W4 /wd4100)
+  add_definitions(/MP /W4 /wd4100 /bigobj)
 else()
   add_definitions(-Wall -Wno-unknown-pragmas)
 
