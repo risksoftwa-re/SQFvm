@@ -17,7 +17,7 @@ change.
 ## Get it
 
 **Release archives.** [Releases](https://github.com/risksoftwa-re/SQFvm/releases) have Linux (GCC and
-Clang), macOS and Windows (x64 and Win32) builds.
+Clang) and Windows (x64 and Win32) builds. macOS is not supported.
 
 **Container image.** Each release is also pushed to `ghcr.io/risksoftwa-re/sqfvm`, tagged with the
 release tag and `latest`:

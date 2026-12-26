@@ -49,7 +49,7 @@ Tests in `tests/sqf/` use `tests/framework.sqf`; see [tests/ReadMe.md](tests/Rea
 
 Every push to `master` is a release, so **merging a pull request publishes one**. The `CI` workflow:
 
-1. checks the generated parsers and builds and tests Linux (GCC and Clang), macOS and Windows (x64 and
+1. checks the generated parsers and builds and tests Linux (GCC and Clang) and Windows (x64 and
    Win32);
 2. creates the GitHub release `v<date>-<short commit>` with one zip per build;
 3. builds `docker/Dockerfile` and pushes `ghcr.io/risksoftwa-re/sqfvm` with that tag and `latest`.

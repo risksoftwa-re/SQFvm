@@ -60,30 +60,6 @@ jobs:
       - name: Run CBA A3 Tests
         run: PATH=build:$PATH python tests/cba/cba_a3.py
 
-  macos:
-    name: macOS
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Build
-        run: |
-          cmake -B build
-          cmake --build build --parallel $(sysctl -n hw.ncpu)
-
-      - name: Upload binaries
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: sqfvm_macos
-          path: build/sqfvm*
-
-      - name: Run SQF-VM Tests
-        working-directory: build
-        run: ctest --output-on-failure
-
-      - name: Run CBA A3 Tests
-        run: PATH=build:$PATH python tests/cba/cba_a3.py
-
   windows:
     name: Windows ${{ matrix.arch }}
     runs-on: windows-latest
@@ -122,7 +98,7 @@ jobs:
   release:
     name: Publish Release
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    needs: [parser-regeneration, linux, macos, windows]
+    needs: [parser-regeneration, linux, windows]
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     runs-on: ubuntu-latest

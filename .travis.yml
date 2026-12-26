@@ -11,7 +11,6 @@ jobs:
       compiler: clang
       env:
         - MATRIX_EVAL="CC=clang && CXX=clang++"
-    - os: osx
 
 before_install:
   - eval "${MATRIX_EVAL}"
