@@ -89,6 +89,12 @@ namespace
     /// linearConversion [minFrom, maxFrom, value, minTo, maxTo, clip]
     value linearconversion_array(runtime& runtime, value::cref right)
     {
+        auto args = right.data<d_array>();
+        if (args->size() == 6 && !args->at(5).is<t_boolean>())
+        {
+            runtime.__logmsg(err::ExpectedArrayTypeMissmatch(position(runtime), 5, t_boolean(), args->at(5).type()));
+            return {};
+        }
         auto n = read_numbers(runtime, right, 5, 6, "linearConversion");
         if (!n)
         {
@@ -303,22 +309,6 @@ namespace
         return static_cast<float>(std::tan(right.data<d_scalar, float>() * pi / 180.0));
     }
 
-    value system_time(bool utc)
-    {
-        auto now = std::chrono::system_clock::now();
-        auto seconds = std::chrono::system_clock::to_time_t(now);
-        auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count() % 1000;
-        std::tm parts{};
-#if defined(_WIN32)
-        if (utc) { gmtime_s(&parts, &seconds); } else { localtime_s(&parts, &seconds); }
-#else
-        if (utc) { gmtime_r(&seconds, &parts); } else { localtime_r(&seconds, &parts); }
-#endif
-        return std::make_shared<d_array>(std::vector<value>{
-            static_cast<float>(parts.tm_year + 1900), static_cast<float>(parts.tm_mon + 1), static_cast<float>(parts.tm_mday),
-            static_cast<float>(parts.tm_hour), static_cast<float>(parts.tm_min), static_cast<float>(parts.tm_sec),
-            static_cast<float>(milliseconds) });
-    }
 
     /// hashValue: FNV-1a 64 bit, Base64 encoded, as the wiki documents. The bytes the engine hashes
     /// are not documented; SQF-VM hashes the value's SQF text, so results can differ from the game.
@@ -351,38 +341,6 @@ namespace
     }
 
     /// formatText [format, arguments...]: like format, but returns structured text.
-    value formattext_array(runtime& runtime, value::cref right)
-    {
-        auto arr = right.data<d_array>();
-        if (arr->size() == 0 || !arr->at(0).is<t_string>())
-        {
-            runtime.__logmsg(err::ErrorMessage(position(runtime), "formatText", "expected [format, arguments...]"));
-            return value(std::make_shared<d_text>());
-        }
-        auto format = arr->at(0).data<d_string, std::string>();
-        std::string out;
-        for (size_t i = 0; i < format.size(); i++)
-        {
-            if (format[i] == '%' && i + 1 < format.size() && std::isdigit(static_cast<unsigned char>(format[i + 1])))
-            {
-                size_t end = i + 1;
-                while (end < format.size() && std::isdigit(static_cast<unsigned char>(format[end])))
-                {
-                    end++;
-                }
-                auto index = std::stoul(format.substr(i + 1, end - i - 1));
-                if (index >= 1 && index < arr->size())
-                {
-                    auto& argument = arr->at(index);
-                    out += argument.is<t_string>() ? argument.data<d_string, std::string>() : argument.data<sqf::runtime::data>()->to_string();
-                }
-                i = end - 1;
-                continue;
-            }
-            out += format[i];
-        }
-        return value(std::make_shared<d_text>(out));
-    }
 }
 
 void sqf::operators::ops_math_extra(::sqf::runtime::runtime& runtime)
@@ -400,10 +358,5 @@ void sqf::operators::ops_math_extra(::sqf::runtime::runtime& runtime)
     runtime.register_sqfop(binary(4, "random", t_scalar(), t_array(), "seed random [x, y]: deterministic noise value at the coordinates.", random_scalar_array));
     runtime.register_sqfop(unary("finite", t_scalar(), "True if the number is neither infinite nor NaN.", finite_scalar));
     runtime.register_sqfop(unary("tg", t_scalar(), "Tangent of an angle in degrees.", tg_scalar));
-    runtime.register_sqfop(nular("systemTime", "Local time as [year, month, day, hour, minute, second, millisecond].",
-        [](::sqf::runtime::runtime& runtime) -> value { return system_time(false); }));
-    runtime.register_sqfop(nular("systemTimeUTC", "UTC time as [year, month, day, hour, minute, second, millisecond].",
-        [](::sqf::runtime::runtime& runtime) -> value { return system_time(true); }));
     runtime.register_sqfop(unary("hashValue", t_any(), "FNV-1a 64-bit hash of the value, Base64 encoded.", hashvalue_any));
-    runtime.register_sqfop(unary("formatText", t_array(), "formatText [format, arguments...]: like format, but returns structured text.", formattext_array));
 }

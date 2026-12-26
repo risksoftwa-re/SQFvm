@@ -98,10 +98,6 @@ namespace sqf
                 // Values stored by setters that have a matching getter (setFatigue / getFatigue, ...),
                 // keyed by the property name.
                 std::unordered_map<std::string, sqf::runtime::value> properties;
-                // Object event handlers by lower-case event name, in the order they were added.
-                struct event_handler { int id; sqf::runtime::value code; };
-                std::unordered_map<std::string, std::vector<event_handler>> event_handlers;
-                std::unordered_map<std::string, int> next_event_handler_id;
                 // Weapons, containers and items of a unit, or the cargo of a vehicle (ops_inventory).
                 std::shared_ptr<unit_inventory> inventory;
                 // Crew of a vehicle: every occupied seat with its role ("driver", "gunner",

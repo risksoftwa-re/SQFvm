@@ -267,23 +267,6 @@ namespace
     }
 
     /// string find [substring, startIndex] (2.02).
-    value find_string_array(runtime& runtime, value::cref left, value::cref right)
-    {
-        auto text = left.data<d_string, std::string>();
-        auto params = right.data<d_array>();
-        if (params->size() != 2 || !params->at(0).is<t_string>() || !params->at(1).is<t_scalar>())
-        {
-            runtime.__logmsg(err::ErrorMessage(position(runtime), "find", "expected [substring, startIndex]"));
-            return -1.0f;
-        }
-        auto start = static_cast<long>(params->at(1).data<d_scalar, float>());
-        if (start < 0 || start > static_cast<long>(text.size()))
-        {
-            return -1.0f;
-        }
-        auto found = text.find(params->at(0).data<d_string, std::string>(), static_cast<size_t>(start));
-        return found == std::string::npos ? -1.0f : static_cast<float>(found);
-    }
 }
 
 void sqf::operators::ops_array(::sqf::runtime::runtime& runtime)
@@ -300,5 +283,4 @@ void sqf::operators::ops_array(::sqf::runtime::runtime& runtime)
     runtime.register_sqfop(binary(4, "isEqualRef", t_any(), t_any(), "Returns true if both values are the same instance.", isequalref_any_any));
     runtime.register_sqfop(binary(4, "isNotEqualRef", t_any(), t_any(), "Returns true if the values are different instances.", isnotequalref_any_any));
     runtime.register_sqfop(unary("reverse", t_string(), "Returns the string reversed.", reverse_string));
-    runtime.register_sqfop(binary(4, "find", t_string(), t_array(), "find [substring, startIndex]: returns the index of the substring from the start index, or -1.", find_string_array));
 }

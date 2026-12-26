@@ -118,7 +118,7 @@ namespace
                 runtime.__logmsg(err::ErrorMessage(position(runtime), "createHashMapObject", "the class definition must contain [key, value] pairs"));
                 return {};
             }
-            map->map()[pair->at(0)] = pair->at(1);
+            map->map()[pair->at(0).is<t_array>() ? value(pair->at(0).data<d_array>()->copy_deep()) : pair->at(0)] = pair->at(1);
         }
         return map;
     }

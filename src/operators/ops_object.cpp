@@ -20,6 +20,7 @@
 #include "d_object.h"
 #include "ops_world.h"
 #include "world_events.h"
+#include "ops_events.h"
 #include "group.h"
 #include "d_group.h"
 #include "d_side.h"
@@ -169,7 +170,7 @@ namespace
         // Deleted and EntityDeleted handlers still see the object; it is removed after they ran.
         auto target = veh->value();
         sqf::operators::fire_object_and_mission_event(runtime, target, "Deleted", { right }, "EntityDeleted", { right },
-            [target, &runtime]() { target->destroy(runtime); });
+            [target, &runtime, deleted = value(right)]() { sqf::operators::forget_event_target(runtime, deleted); target->destroy(runtime); });
         return {};
     }
     value position_object(runtime& runtime, value::cref right)

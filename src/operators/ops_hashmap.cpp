@@ -37,6 +37,16 @@ namespace
         }
         return true;
     }
+    /// Array keys are copied, so changing the array afterwards does not change the key.
+    value copy_hashmap_key(value::cref key)
+    {
+        if (key.is<t_array>())
+        {
+            return key.data<d_array>()->copy_deep();
+        }
+        return key;
+    }
+
     value createhashmap_(runtime& runtime)
     {
         return std::make_shared<d_hashmap>();
@@ -56,7 +66,7 @@ namespace
                     auto& key = subArr->at(0);
                     auto& value = subArr->at(1);
                     // ToDo: Check key-type matches
-                    hashmap[key] = value;
+                    hashmap[copy_hashmap_key(key)] = value;
                 }
                 else
                 {
@@ -101,7 +111,7 @@ namespace
         bool exists = data->map().find(key) != data->map().end();
         if (!(exists && insert_only))
         {
-            data->map()[key] = arr->at(1);
+            data->map()[copy_hashmap_key(key)] = arr->at(1);
         }
         // true when a value was overwritten, false when the key is new.
         return exists && !insert_only;
@@ -170,6 +180,11 @@ namespace
             runtime.__logmsg(err::ExpectedArraySizeMissmatch(runtime.context_active().current_frame().diag_info_from_position(), 1, 3, arr->size()));
             return {};
         }
+        if (arr->size() == 3 && !arr->at(2).is<t_boolean>())
+        {
+            runtime.__logmsg(err::ExpectedArrayTypeMissmatch(runtime.context_active().current_frame().diag_info_from_position(), 2, t_boolean(), arr->at(2).type()));
+            return {};
+        }
         auto found = data->map().find(arr->at(0));
         if (found != data->map().end())
         {
@@ -178,7 +193,7 @@ namespace
         auto fallback = arr->size() >= 2 ? arr->at(1) : value{};
         if (arr->size() == 3 && arr->at(2).data_try<d_boolean, bool>(false) && can_write(runtime, data, arr->at(0)))
         {
-            data->map()[arr->at(0)] = fallback;
+            data->map()[copy_hashmap_key(arr->at(0))] = fallback;
         }
         return fallback;
     }
@@ -200,7 +215,7 @@ namespace
                 auto computed = res.has_value() ? *res : value{};
                 if (m_store && can_write(runtime, m_map, m_key))
                 {
-                    m_map->map()[m_key] = computed;
+                    m_map->map()[copy_hashmap_key(m_key)] = computed;
                 }
                 runtime.context_active().clear_values();
                 runtime.context_active().push_value(computed);
@@ -254,6 +269,11 @@ namespace
         if (arr->size() < 1 || arr->size() > 2 || !arr->at(0).is<t_hashmap>())
         {
             runtime.__logmsg(err::ErrorMessage(runtime.context_active().current_frame().diag_info_from_position(), "merge", "expected [hashMap, overwriteExisting]"));
+            return {};
+        }
+        if (arr->size() == 2 && !arr->at(1).is<t_boolean>())
+        {
+            runtime.__logmsg(err::ExpectedArrayTypeMissmatch(runtime.context_active().current_frame().diag_info_from_position(), 1, t_boolean(), arr->at(1).type()));
             return {};
         }
         bool overwrite = arr->size() == 2 && arr->at(1).data_try<d_boolean, bool>(false);
@@ -318,7 +338,7 @@ namespace
             {
                 return;
             }
-            map->map()[pair->at(0)] = pair->at(1);
+            map->map()[copy_hashmap_key(pair->at(0))] = pair->at(1);
         }
     }
     void insert_split(runtime& runtime, std::shared_ptr<d_hashmap> map, std::shared_ptr<d_array> keys, std::shared_ptr<d_array> values)
@@ -329,7 +349,7 @@ namespace
             {
                 return;
             }
-            map->map()[keys->at(i)] = i < values->size() ? values->at(i) : value{};
+            map->map()[copy_hashmap_key(keys->at(i))] = i < values->size() ? values->at(i) : value{};
         }
     }
     /// insert [[key, value], ...] or insert [splitArray, keysAndValues] (2.04).

@@ -26,7 +26,7 @@ set(ARCHIVE_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/output)
 set(LIBRARY_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/output)
 set(RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/output)
 
-include_directories("${PROJECT_SOURCE_DIR}/include/tclap-1.2.2/include")
+include_directories("${PROJECT_SOURCE_DIR}/include/tclap-1.2.5/include")
 
 # Boost.Regex (Boost Software License 1.0), header-only and without the rest of Boost. Arma 3 uses
 # Boost regular expressions, so regexMatch, regexFind and regexReplace use the same engine.
@@ -81,7 +81,6 @@ list(APPEND sqfvm_SOURCES "${CMAKE_CURRENT_BINARY_DIR}/git_sha1.cpp")
 find_package(Threads)
 
 add_executable(sqfvm ${sqfvm_SOURCES})
-
 target_link_libraries(sqfvm ${CMAKE_DL_LIBS} ${CMAKE_THREAD_LIBS_INIT} ${ST_CXXFS_LIBS})
 target_include_directories(sqfvm PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_compile_definitions(sqfvm PRIVATE SQFVM_BUILD)
@@ -94,14 +93,24 @@ target_compile_definitions(libsqfvm
 )
 set_target_properties(libsqfvm PROPERTIES PREFIX "")
 
+add_library(slibsqfvm STATIC ${sqfvm_SOURCES})
+target_include_directories(slibsqfvm PUBLIC ${PROJECT_SOURCE_DIR}/src)
+target_compile_definitions(slibsqfvm
+    PUBLIC DISABLE_CLIPBOARD
+    PRIVATE SQFVM_BUILD # this is a define visible only to the library itself
+)
+set_target_properties(slibsqfvm PROPERTIES PREFIX "")
+
 if (SQFVM_ENABLE_SQC_SUPPORT)
     target_compile_definitions(sqfvm PUBLIC SQF_SQC_SUPPORT)
     target_compile_definitions(libsqfvm PUBLIC SQF_SQC_SUPPORT)
+    target_compile_definitions(slibsqfvm PUBLIC SQF_SQC_SUPPORT)
 endif()
 
 if (SQFVM_ENABLE_ARMA2_LOCALKEYWORD)
     target_compile_definitions(sqfvm PUBLIC SQFVM_ARMA2_SYNTAX)
     target_compile_definitions(libsqfvm PUBLIC SQFVM_ARMA2_SYNTAX)
+    target_compile_definitions(slibsqfvm PUBLIC SQFVM_ARMA2_SYNTAX)
 endif ()
 
 if (SQFVM_ENABLE_FULL_DIAGNOSE)

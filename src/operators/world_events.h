@@ -36,8 +36,7 @@ namespace sqf
         /// a value use that, so the value is not taken by the handlers' frames.
         void fire_mission_event(::sqf::runtime::runtime& runtime, std::string_view event, std::vector<::sqf::runtime::value> params, bool deferred = false);
 
-        /// addEventHandler, addMPEventHandler, addMissionEventHandler and their remove commands, and the
-        /// EachFrame mission event, which runs once per pass over all scripts.
+        /// The EachFrame mission event, which runs once per pass over all scripts.
         void ops_world_events(::sqf::runtime::runtime& runtime);
     }
 }

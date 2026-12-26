@@ -102,3 +102,7 @@ Tests passed: %d
 Tests failed: %d
 ==============================
 ''' % (len(tests_passed), len(tests_failed)))
+
+# A script or preprocessor error can stop the run before any test, and that must not pass CI.
+if not tests_passed:
+    raise SystemExit("No CBA A3 tests ran")

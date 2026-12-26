@@ -66,7 +66,7 @@ namespace
 	{
 		return deg(right.data<d_scalar, float>());
 	}
-    value log_scalar(runtime& runtime, value::cref right)
+	value log_scalar(runtime& runtime, value::cref right)
 	{
 		return std::log10(right.data<d_scalar, float>());
 	}
@@ -332,6 +332,25 @@ namespace
 	{
 		return std::sqrt(vectorDistanceSqr(left, right));
 	}
+	value decaygraphvalues_array(runtime& runtime, value::cref right)
+	{
+		auto args = right.data<d_array>();
+		if (!args->check_type(runtime, std::array<type, 3>{ t_array(), t_array(), t_scalar() }, 3)) return {};
+		auto lower = args->at(0).data<d_array>();
+		auto graph = args->at(1).data<d_array>();
+		if (!lower->check_type(runtime, t_scalar(), lower->size()) || !graph->check_type(runtime, t_scalar(), graph->size())) return {};
+		if (lower->size() != graph->size())
+		{
+			runtime.__logmsg(err::ExpectedArraySizeMissmatch(runtime.context_active().current_frame().diag_info_from_position(), lower->size(), lower->size(), graph->size()));
+			return {};
+		}
+		const auto coefficient = args->at(2).data<d_scalar, float>();
+		std::vector<value> result;
+		result.reserve(graph->size());
+		for (size_t i = 0; i < graph->size(); ++i)
+			result.emplace_back(std::fmax(lower->at(i).data<d_scalar, float>(), graph->at(i).data<d_scalar, float>() * coefficient));
+		return result;
+	}
 	value vectoradd_array_array(runtime& runtime, value::cref left, value::cref right)
 	{
 		return elementwise(runtime, left, right, [](float a, float b) { return a + b; });
@@ -554,6 +573,7 @@ void sqf::operators::ops_math(sqf::runtime::runtime& runtime)
 	runtime.register_sqfop(binary(4, "vectorMultiply", t_array(), t_scalar(), "Multiplies 3D vector by a t_scalar().", vectormultiply_array_scalar));
 	runtime.register_sqfop(binary(4, "vectorMultiply", t_array(), t_array(), "Multiplies two vectors element by element.", vectormultiply_array_array));
 	runtime.register_sqfop(unary("vectorNormalized", t_array(), "Returns normalized vector (unit vector, vectorMagnitude = 1) of given vector. If given vector is 0 result is a 0 vector as well.", vectornormalized_array));
+	runtime.register_sqfop(unary("decayGraphValues", t_array(), "Multiplies graph values by a coefficient while applying corresponding lower bounds.", decaygraphvalues_array));
 	runtime.register_sqfop(binary(4, "toFixed", t_scalar(), t_scalar(), "Converts a number into a string, keeping the specified number of decimals. Range from 0 to 20.", tofixed_scalar_scalar));
 	runtime.register_sqfop(unary("toFixed", t_scalar(), "Sets how many decimals should be displayed during to string conversion. -1 resets to default. Range from 0 to 20.", tofixed_scalar));
 }

@@ -263,7 +263,7 @@ sqf::runtime::runtime::result sqf::runtime::runtime::execute(sqf::runtime::runti
     switch (action)
     {
     case action::leave_scope:
-        if (m_run_atomic.compare_exchange_weak(expected, true, std::memory_order::memory_order_seq_cst, std::memory_order::memory_order_seq_cst))
+        if (m_run_atomic.compare_exchange_strong(expected, true, std::memory_order::memory_order_seq_cst, std::memory_order::memory_order_seq_cst))
         {
             m_is_exit_requested = false;
             m_is_halt_requested = false;
@@ -317,12 +317,12 @@ sqf::runtime::runtime::result sqf::runtime::runtime::execute(sqf::runtime::runti
         }
         break;
     case action::start:
-        if (m_run_atomic.compare_exchange_weak(expected, true, std::memory_order::memory_order_seq_cst, std::memory_order::memory_order_seq_cst))
+        if (m_run_atomic.compare_exchange_strong(expected, true, std::memory_order::memory_order_seq_cst, std::memory_order::memory_order_seq_cst))
         {
             m_is_exit_requested = false;
             m_is_halt_requested = false;
             m_state = state::running;
-            while (!m_contexts.empty())
+            while (!m_contexts.empty() && !is_halt_requested() && !is_exit_requested())
             {
                 for (size_t i = 0; i < m_contexts.size(); i++)
                 {
@@ -358,6 +358,10 @@ sqf::runtime::runtime::result sqf::runtime::runtime::execute(sqf::runtime::runti
                     else
                     {
                         res = execute_do(*this, 150);
+                    }
+                    if (is_halt_requested() || is_exit_requested())
+                    {
+                        goto start_loop_exit;
                     }
                     if (m_is_exit_requested)
                     {
@@ -441,7 +445,7 @@ sqf::runtime::runtime::result sqf::runtime::runtime::execute(sqf::runtime::runti
         }
         break;
     case action::assembly_step:
-        if (m_run_atomic.compare_exchange_weak(expected, true, std::memory_order::memory_order_seq_cst, std::memory_order::memory_order_seq_cst))
+        if (m_run_atomic.compare_exchange_strong(expected, true, std::memory_order::memory_order_seq_cst, std::memory_order::memory_order_seq_cst))
         {
             m_is_exit_requested = false;
             m_is_halt_requested = false;
@@ -481,7 +485,7 @@ sqf::runtime::runtime::result sqf::runtime::runtime::execute(sqf::runtime::runti
         }
         break;
     case action::line_step:
-        if (m_run_atomic.compare_exchange_weak(expected, true, std::memory_order::memory_order_seq_cst, std::memory_order::memory_order_seq_cst))
+        if (m_run_atomic.compare_exchange_strong(expected, true, std::memory_order::memory_order_seq_cst, std::memory_order::memory_order_seq_cst))
         {
             m_is_exit_requested = false;
             m_is_halt_requested = false;
@@ -579,7 +583,7 @@ sqf::runtime::runtime::result sqf::runtime::runtime::execute(sqf::runtime::runti
         }
         else if (m_state == state::halted_error || m_state == state::halted)
         {
-            if (m_run_atomic.compare_exchange_weak(expected, true, std::memory_order::memory_order_seq_cst, std::memory_order::memory_order_seq_cst))
+            if (m_run_atomic.compare_exchange_strong(expected, true, std::memory_order::memory_order_seq_cst, std::memory_order::memory_order_seq_cst))
             {
                 m_contexts.clear();
                 m_context_active = {};
@@ -628,16 +632,13 @@ sqf::runtime::runtime::result sqf::runtime::runtime::execute(sqf::runtime::runti
         {
             while (!eval_context->empty())
             {
-                auto oldstate = m_state;
-                if (m_state == runtime::state::empty)
-                {
-                    m_state = runtime::state::running;
-                }
+                auto tmp_state = m_state.load(std::memory_order_acquire);
+                m_state = runtime::state::running;
                 execute_do(*this, 1);
-                m_state = oldstate;
+                m_state = tmp_state;
             }
         }
-        catch (const std::exception& ex)
+        catch (const std::exception&)
         {
             m_evaluate_halt = false;
         }

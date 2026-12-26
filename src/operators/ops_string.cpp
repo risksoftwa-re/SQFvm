@@ -6,10 +6,12 @@
 
 #include "../runtime/d_string.h"
 #include "../runtime/d_scalar.h"
+#include "../runtime/d_boolean.h"
 #include "../runtime/d_array.h"
 #include "../runtime/d_code.h"
 
 #include <algorithm>
+#include <array>
 #include <sstream>
 #include <cmath>
 #include <cctype>
@@ -21,6 +23,28 @@ using namespace std::string_literals;
 
 namespace
 {
+    constexpr unsigned char latin1_to_upper(unsigned char character)
+    {
+        if ((character >= 'a' && character <= 'z')
+            || (character >= 0xE0 && character <= 0xF6)
+            || (character >= 0xF8 && character <= 0xFE))
+        {
+            return static_cast<unsigned char>(character - 0x20);
+        }
+        return character;
+    }
+
+    constexpr unsigned char latin1_to_lower(unsigned char character)
+    {
+        if ((character >= 'A' && character <= 'Z')
+            || (character >= 0xC0 && character <= 0xD6)
+            || (character >= 0xD8 && character <= 0xDE))
+        {
+            return static_cast<unsigned char>(character + 0x20);
+        }
+        return character;
+    }
+
     value count_string(runtime& runtime, value::cref right)
     {
         auto r = right.data<d_string, std::string>();
@@ -213,6 +237,16 @@ namespace
         size_t res = l.find(r);
         return res == std::string::npos ? -1.f : res;
     }
+    value find_string_array(runtime& runtime, value::cref left, value::cref right)
+    {
+        auto haystack = left.data<d_string, std::string>();
+        auto args = right.data<d_array>();
+        if (!args->check_type(runtime, std::array<type, 2>{ t_string(), t_scalar() }, 2)) return {};
+        auto start = args->at(1).data<d_scalar, int>();
+        if (start < 0) return -1;
+        auto result = haystack.find(args->at(0).data<d_string, std::string>(), static_cast<size_t>(start));
+        return result == std::string::npos ? -1 : static_cast<int>(result);
+    }
     value splitstring_string_string(runtime& runtime, value::cref left, value::cref right)
     {
         auto l = left.data<d_string, std::string>();
@@ -261,21 +295,25 @@ namespace
     {
         return value(strtof(right.data<d_string, std::string>().c_str(), nullptr));
     }
+    value parsenumber_boolean(runtime& runtime, value::cref right)
+    {
+        return right.data<d_boolean, bool>() ? 1 : 0;
+    }
     value endl_(runtime& runtime)
     {
         return "\r\n"s;
     }
-    /// toLowerANSI and toUpperANSI (1.96) convert ASCII letters only, which is what makes them fast.
+    /// toLowerANSI and toUpperANSI (1.96) treat the string as ISO-8859-1 bytes, as documented.
     value toloweransi_string(runtime& runtime, value::cref right)
     {
         auto r = right.data<d_string, std::string>();
-        std::transform(r.begin(), r.end(), r.begin(), [](char c) { return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c; });
+        std::transform(r.begin(), r.end(), r.begin(), [](unsigned char c) { return static_cast<char>(latin1_to_lower(c)); });
         return r;
     }
     value toupperansi_string(runtime& runtime, value::cref right)
     {
         auto r = right.data<d_string, std::string>();
-        std::transform(r.begin(), r.end(), r.begin(), [](char c) { return (c >= 'a' && c <= 'z') ? static_cast<char>(c - 'a' + 'A') : c; });
+        std::transform(r.begin(), r.end(), r.begin(), [](unsigned char c) { return static_cast<char>(latin1_to_upper(c)); });
         return r;
     }
 
@@ -346,14 +384,16 @@ void sqf::operators::ops_string(sqf::runtime::runtime& runtime)
     runtime.register_sqfop(binary(4, "joinString", t_array(), t_string(), "Joins array into String with provided separator. Array can be of mixed types, all elements will be converted to String prior to joining, but the fastest operation is on the array of Strings.", joinstring_array_string));
     runtime.register_sqfop(binary(6, "+", t_string(), t_string(), "Concatinates two strings together.", plus_string_string));
     runtime.register_sqfop(binary(4, "find", t_string(), t_string(), "Searches for a string within a string. Returns the 0 based index on success or -1 if not found.", find_string_string));
+    runtime.register_sqfop(binary(4, "find", t_string(), t_array(), "Searches for a substring starting at the supplied index.", find_string_array));
     runtime.register_sqfop(binary(4, "splitString", t_string(), t_string(), "An SQF version of C++ strtok. "
         "Splits given string str into an array of tokens according to given delimiters. "
         "In addition, if empty string "" is used for delimiters, str is split by each character.", splitstring_string_string));
     runtime.register_sqfop(unary("parseNumber", t_string(), "Converts the supplied String into a Scalar.", parsenumber_string));
-    runtime.register_sqfop(unary("toLowerANSI", t_string(), "Converts ASCII letters of the string to lower case.", toloweransi_string));
-    runtime.register_sqfop(unary("toUpperANSI", t_string(), "Converts ASCII letters of the string to upper case.", toupperansi_string));
+    runtime.register_sqfop(unary("toLowerANSI", t_string(), "Converts ISO-8859-1 letters of the string to lower case.", toloweransi_string));
+    runtime.register_sqfop(unary("toUpperANSI", t_string(), "Converts ISO-8859-1 letters of the string to upper case.", toupperansi_string));
     runtime.register_sqfop(unary("trim", t_string(), "Removes spaces, tabs and line breaks from both ends of the string.", trim_string));
     runtime.register_sqfop(binary(4, "trim", t_string(), t_array(), "trim [chars, where]: removes the characters from both ends (0), the start (1) or the end (2).", trim_string_array));
     runtime.register_sqfop(unary("forceUnicode", t_scalar(), "Accepted for compatibility; SQF-VM string commands always work on bytes.", forceunicode_scalar));
     runtime.register_sqfop(unary("toString", t_code(), "Returns the code as a string, without the outer braces.", tostring_code));
+    runtime.register_sqfop(unary("parseNumber", t_boolean(), "Converts false to 0 and true to 1.", parsenumber_boolean));
 }
