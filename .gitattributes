@@ -80,3 +80,4 @@ src/sqc/stack.hh text eol=lf
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+*.sh text eol=lf

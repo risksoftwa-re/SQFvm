@@ -1,9 +1,8 @@
 # Event handlers in sqf-vm
 
 sqf-vm implements the Arma event-handler registration, removal, inspection, and
-legacy setter commands. Because the VM does not simulate every Arma engine or UI
-occasion, handlers are fired explicitly with the VM-only `triggerEvent__`
-command.
+legacy setter commands. SQF-VM raises a few events itself (below). Any handler can also be fired by hand with the VM-only
+`triggerEvent__` command.
 
 Supported trigger forms:
 
@@ -32,6 +31,16 @@ are stable after individual removal; current Arma behavior for ID preservation o
 reset after the various remove-all commands is mirrored.
 
 Control and Display command overloads are registered, but the current runtime
-does not yet provide concrete Control or Display values. Automatic engine-driven
-firing is intentionally deferred; `triggerEvent__` is the deterministic VM test
-and embedding interface in the meantime.
+does not yet provide concrete Control or Display values. 
+
+## Events raised by SQF-VM
+
+| Command in the script | Events |
+| --- | --- |
+| `setDamage` that kills | `Killed`, `MPKilled`, mission `EntityKilled` |
+| `deleteVehicle` | `Deleted`, mission `EntityDeleted`; the object's handlers are then removed |
+| Creating an object | mission `EntityCreated` |
+| Crew changes (`moveIn*`, `moveOut`) | `GetIn`, `GetInMan`, `GetOut`, `GetOutMan` |
+| Each pass over the scheduled scripts | mission `EachFrame` |
+
+Handlers run unscheduled. No other event fires by itself.

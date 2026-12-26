@@ -12,7 +12,7 @@ jobs:
     name: Generated parsers are current
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Regenerate with pinned Bison
         run: |
@@ -32,7 +32,7 @@ jobs:
           - { name: GCC,   cc: gcc,   cxx: g++,     artifact: sqfvm_linux_x64_gcc, cxxflags: "-Wno-changes-meaning" }
           - { name: Clang, cc: clang, cxx: clang++,  artifact: sqfvm_linux_x64_clang, cxxflags: "" }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build
         run: |
@@ -44,7 +44,7 @@ jobs:
           CXXFLAGS: ${{ matrix.compiler.cxxflags }}
 
       - name: Upload binaries
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.compiler.artifact }}
           path: build/sqfvm*
@@ -53,6 +53,10 @@ jobs:
         working-directory: build
         run: ctest --output-on-failure
 
+      - name: Check that docs/COMMANDS.md matches the VM
+        if: matrix.compiler.name == 'GCC'
+        run: sh tools/generate_command_reference.sh build/sqfvm && git diff --exit-code docs/COMMANDS.md
+
       - name: Run CBA A3 Tests
         run: PATH=build:$PATH python tests/cba/cba_a3.py
 
@@ -60,7 +64,7 @@ jobs:
     name: macOS
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build
         run: |
@@ -68,7 +72,7 @@ jobs:
           cmake --build build --parallel $(sysctl -n hw.ncpu)
 
       - name: Upload binaries
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sqfvm_macos
           path: build/sqfvm*
@@ -90,7 +94,7 @@ jobs:
           - { arch: Win32, cmake_arch: Win32, artifact: sqfvm_windows_win32 }
           - { arch: x64,   cmake_arch: x64,   artifact: sqfvm_windows_x64 }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build
         run: |
@@ -98,7 +102,7 @@ jobs:
           cmake --build build --config Release --parallel $env:NUMBER_OF_PROCESSORS
 
       - name: Upload binaries
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.artifact }}
           path: build/Release/*.exe
@@ -119,14 +123,16 @@ jobs:
     name: Publish Release
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     needs: [parser-regeneration, linux, macos, windows]
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     runs-on: ubuntu-latest
     permissions:
       contents: write          # required to create releases & tags
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: artifacts/
 
@@ -134,6 +140,7 @@ jobs:
         run: |
           cd artifacts
           for dir in */; do
+            cp ../LICENSE ../FORK.md "$dir"
             name="${dir%/}"
             zip -r "../${name}.zip" "$dir"
           done
@@ -145,10 +152,21 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Generated tag: $TAG"
 
+      # gh, not a third-party action: this repository only allows GitHub-owned and verified actions.
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ steps.tag.outputs.tag }}
-          name: Build ${{ steps.tag.outputs.tag }}
-          generate_release_notes: true
-          files: "*.zip"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          gh release create "$TAG" ./*.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Build $TAG" --generate-notes
+
+  container:
+    name: Container image
+    needs: [release]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/container.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}

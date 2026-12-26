@@ -314,6 +314,7 @@ void interactive_helper::init() {
                      "Exits the execution and terminates the program.",
                      [](interactive_helper &interactive, std::string_view arg) -> void {
                          interactive.runtime().exit(0);
+                         interactive.request_exit();
                      });
     register_command(std::array{"ls"s, "scripts"s, "list-scripts"s},
                      "Displays a list of all script instances currently running and their reference number.",
@@ -374,7 +375,12 @@ void interactive_helper::run() {
     std::thread thread(&interactive_helper::virtualmachine_thread, this);
     while (!m_exit) {
         std::cout << "> ";
-        std::cin.getline(m_buffer, buffer_size);
+        // At end of input, stop instead of reading the closed stream forever.
+        if (!std::cin.getline(m_buffer, buffer_size) && std::cin.eof()) {
+            m_runtime.exit(0);
+            request_exit();
+            break;
+        }
         auto end = std::strlen(m_buffer);
         std::string_view line(m_buffer, end);
 

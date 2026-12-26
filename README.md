@@ -1,106 +1,117 @@
-## SQF-VM
+# SQF-VM (RISK Software fork)
 
-> This is a modified fork with support for Arma 3 2.x commands. See [FORK.md](FORK.md) for the changes.
-__SQF-VM is a fully working and open-source Virtual Machine for the scripting language of the ArmA Games.__
+SQF-VM runs SQF, the scripting language of the Arma games, without the game. Use it to test scripts and
+functions from the command line, in CI or inside another program.
 
-[![GitHub issues](https://img.shields.io/github/issues/SQFvm/vm)](https://github.com/SQFvm/vm/issues)
-[![GitHub forks](https://img.shields.io/github/forks/SQFvm/vm)](https://github.com/SQFvm/vm/network)
-[![GitHub license](https://img.shields.io/badge/license-LGPLv3-blue)](https://raw.githubusercontent.com/SQFvm/vm/master/LICENSE)
-[![GitHub stars](https://img.shields.io/github/stars/SQFvm/vm)](https://github.com/SQFvm/vm/stargazers)
-[![Github All Releases](https://img.shields.io/github/downloads/SQFvm/vm/total)](https://github.com/SQFvm/vm/releases)
-[![Build Status](https://github.com/SQFvm/runtime/workflows/CI/badge.svg)](https://github.com/SQFvm/runtime/workflows/CI)
-[![Discord](https://img.shields.io/discord/365800217871908864)](https://discord.gg/vpdwJtG)
+This is a modified fork of [SQFvm/runtime](https://github.com/SQFvm/runtime) by the SQF-VM contributors,
+under the same licence ([LGPL-3.0](LICENSE)). It adds the Arma 3 2.x language (HashMaps and HashMap
+objects, `break` and `continue`, regular expressions, JSON and more), accepts almost every engine command, and
+keeps a small world model so object scripts have something to talk to. [FORK.md](FORK.md) lists every
+change.
 
-### Cloning
-When cloning this repository, you have to do a recursive clone by doing the following: `git clone https://github.com/SQFvm/vm.git --recursive`.
+- [Command reference](docs/COMMANDS.md): every command and whether SQF-VM runs or only simulates it
+- [Differences from the engine](docs/DIFFERENCES.md): read this before trusting a result
+- [Event handlers](docs/event-handlers.md)
+- [Contributing, testing and releases](CONTRIBUTING.md)
 
-If you already have cloned without the `--recursive`, you have to perform `git submodule init` followed by `git submodule update` in order to get all dependencies cloned.
+## Get it
 
-### FAQ
+**Release archives.** [Releases](https://github.com/risksoftwa-re/SQFvm/releases) have Linux (GCC and
+Clang), macOS and Windows (x64 and Win32) builds.
 
-> ##### How to use this thing?
-> To start using the SQF-VM, you just have to double click the executable.
->  
-> ##### What can it be used for (examples)?
-> Most obvious example is: you are using a laptop while traveling and wanna test some SQF code.
-> More advanced users might even use this for unit-testing their code.
->  
-> ##### Are there command line parameters available to eg. use this for unit-testing?
-> Yes, there are. To get all, start the tool via command line and the parameter -?
->  
-> ##### How to use the debug interface?
-> There is documentation available on the github page inside of Documentation/Debugger.
->  
-> ##### What is supported?
-> To check what currently is supported and what is not, you can use the `help__ "name"` command.
-> If it outputs proper descriptions, the command is fully supported.
-> If it does not, then the command is not yet implemented sadly.
->  
-> ##### I found a bug, what shall i do now?
-> Try to narrow down the problem as much as you can and then head over to the github issues section to report the bug.
->  
-> ##### I got a question that is not answered in here, what to do?
-> Ask your question in this thread or in the discord channel and i might add it to this list :)
+**Container image.** Each release is also pushed to `ghcr.io/risksoftwa-re/sqfvm`, tagged with the
+release tag and `latest`:
 
-### Links
-
-[Website (Download)](https://x39.io/projects?project=SQF-VM)
-[Discord Invite](https://discord.gg/vpdwJtG)
-
-### Issue / Pull Request Template
-
-A template on how to make Pull Requests can be found [here](https://github.com/SQFvm/vm/blob/master/PULL_REQUEST_TEMPLATE.md)
-
-For Issues please use [this](https://github.com/SQFvm/vm/blob/master/ISSUE_TEMPLATE.md) template.
-
-### Wiki / Documentation
-
-WIP, for now please refer to the Discord.
-
-
-### Regenerating the Bison parsers
-
-The generated C++ parser sources are checked in, so Bison is not required for a normal build. After changing one of the `parser.y` grammars, regenerate all parser sources with a pinned Bison 3.8.2 container:
-
-```powershell
-.\tools\regenerate-parsers.ps1
+```sh
+docker run --rm ghcr.io/risksoftwa-re/sqfvm --sqf 'diag_log (1 + 2)'
+docker run --rm -v "$PWD:/work" -w /work ghcr.io/risksoftwa-re/sqfvm --input-sqf test.sqf
 ```
 
-The script automatically uses a running Docker or Podman Linux container engine. To select one explicitly, pass `-Engine Docker` or `-Engine Podman`. This keeps Bison and its Linux build dependencies out of the Windows host installation.
+The image runs as `nobody` and already passes `--automated --suppress-welcome --no-execute-print`.
 
-For Podman on Windows, start the Podman machine first (`podman machine start`), then run:
+**Build it.** You need CMake, a C++17 compiler and git (Boost.Regex is fetched at configure time).
 
-```powershell
-.\tools\regenerate-parsers.ps1 -Engine Podman
+```sh
+git clone https://github.com/risksoftwa-re/SQFvm.git
+cd SQFvm
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel
 ```
 
-The image pins Bison 3.8.2 and the script regenerates the assembly, config, SQF, and SQC parsers in one disposable `--rm` container. Generated `.cc`, `.hh`, and `.output` files—including Bison's `location.hh`, `position.hh`, and `stack.hh` helpers—must not be edited by hand; make every change in `parser.y` or its tokenizer/source inputs.
+With GCC 13 or newer add `-DCMAKE_CXX_FLAGS=-Wno-changes-meaning`. On Windows the program is
+`build\Release\sqfvm.exe`, elsewhere `build/sqfvm`. To build the image yourself:
+`docker build -f docker/Dockerfile -t sqfvm .`
 
-Regeneration must be idempotent. Run it twice and verify that the second run leaves no parser diff:
+## Command line
 
-```powershell
-.\tools\regenerate-parsers.ps1 -Engine Podman -SkipBuild
-git diff --exit-code -- src/parser/assembly src/parser/config src/parser/sqf src/sqc
+```sh
+sqfvm -a --suppress-welcome --input-sqf script.sqf      # run a file, scheduled
+sqfvm -a --suppress-welcome --sqf 'diag_log (1 + 2)'    # run code
+sqfvm -a --suppress-welcome -E script.sqf               # preprocess only
+sqfvm -a --suppress-welcome --parse-only --input-sqf script.sqf
 ```
 
-### Diagnostics build flags
+`-a` (`--automated`) stops SQF-VM from prompting for code. `sqfvm --help` lists every option. The ones
+you will need most:
 
-| Macro Name                                   | Prefix stdout                      | Description                                                                                      |
-|----------------------------------------------|------------------------------------|--------------------------------------------------------------------------------------------------|
-| `DF__SQF_RUNTIME__ASSEMBLY_DEBUG_ON_EXECUTE` | `\x1B[94m[ASSEMBLY ASSERT]\033[0m` | Enables enhanced debug output to console that allows diagnosing issues related to the execution. |
-| `DF__SQF_FILEIO__ALL_FILES`                  | `\x1B[94m[FILEIO-ALLFILES]\033[0m` | Outputs the files located of the `allFiles ARRAY` operation.                                     |
-| `DF__SQF_PREPROC__TRACE_MACRO_RESOLVE`       | `\x1B[94m[PREPROCESSOR-RS]\033[0m` | Outputs every step during resolution of macro chains.                                            |
-| `DF__SQF_PREPROC__TRACE_MACRO_PARSE`         | `\x1B[94m[PP-DEFINE-PARSE]\033[0m` | Outputs additional info during macro-parsing.                                                    |
-| `DF__SQF_CONFIG__REPORT_PROGRESS_BY_LINE`    | `\x1B[94m[CNF-PARSE-PROGR]\033[0m` | Counts the lines in a config-to-parse and reports progress according to it to stdout.            |
-| `DF__SQF_RUNTIME__VALUE_SCOPE_DEBUG`         | `\x1B[94m[VALUE-SCOPE-DBG]\033[0m` | Every variable-change,-get,-set is logged to console.                                            |
-| `DF__CLI_PRINT_INPUT_ARGS`                   | `\x1B[95m[CLI-INARG-PRINT]\033[0m` | Tells the CLI to print out the arguments received.                                               |
-| `DF__CLI_PRINT_TCLAP_ARGUMENTS`              | `\x1B[95m[CLI-TCLAP-CNTNT]\033[0m` | Tells the CLI to print out the parsed arguments available.                                       |
+| Option | Meaning |
+| --- | --- |
+| `--input-config FILE` | Load a config (`config.cpp`, `description.ext` contents) before the scripts. |
+| `-v "PHYSICAL\|VIRTUAL"` | Map a folder to a game path, for example `-v "addons\|\x\mod\addons"`. |
+| `--use-cfg-functions` | Compile the functions declared in `CfgFunctions`. |
+| `--check-classnames` | Fail on class names that are not in the loaded config. |
+| `-D NAME=VALUE` | Preprocessor definition. |
+| `-m MILLISECONDS` | Stop after this long. |
+| `--cli-file FILE` | Read the arguments from a file, one per line, without a trailing newline. |
 
+Output is the log: `diag_log` lines are tagged `[DIAG_LOG]`, errors `[ERR]` and `[FAT]`.
 
+**Exit codes.** `0` when the run ends, also after a script error or a runtime limit; `255` when an input
+file cannot be loaded or parsed. To fail a CI job, look for `[ERR]` or `[FAT]` in the output, or end the
+script with the SQF-VM command `exitcode__`:
 
+```sqf
+private _result = [1, 2] call { params ["_a", "_b"]; _a + _b };
+if (_result != 3) then { exitcode__ 1 };
+```
 
+**Testing a function library.** With this `config.cpp` next to a `functions` folder:
 
+```cpp
+class CfgFunctions { class TAG { class cat { class greet { file = "\my\mod\functions\fn_greet.sqf"; }; }; }; };
+```
 
+```sh
+sqfvm -a --suppress-welcome -v '.|\my\mod' --input-config config.cpp --use-cfg-functions --sqf '[] call TAG_fnc_greet'
+```
 
+SQF-VM does not include the BI function library (`BIS_fnc_*`).
 
+**What a command does here.** `help__ "name"` (lower case) prints the syntaxes; `cmds__` lists
+everything.
 
+## Interactive mode and debugging
+
+`sqfvm --interactive` runs the VM in a second thread and takes commands on the console: `cmds` lists
+them, `run` starts, `halt` stops, `cs` shows the call stack, `vars` the locals, `e EXPRESSION` evaluates
+and `exit` quits.
+
+There is **no language server (LSP) or debug adapter (DAP) in this repository.** Upstream added the
+runtime hooks such tools need (preprocessor and include callbacks, path mapping, cooperative pause and
+step control) for programs that embed the VM. The protocol notes under `docs/Debugger` are upstream's
+and no command-line option serves them.
+
+## Embedding
+
+The build also produces the shared and static libraries (`libsqfvm`, `slibsqfvm`). The C interface is
+declared in [src/export/sqfvm.h](src/export/sqfvm.h).
+
+## Credits
+
+SQF-VM is written by X39 and the SQF-VM contributors ([upstream](https://github.com/SQFvm/runtime),
+[Discord](https://discord.gg/vpdwJtG)). This fork is maintained by RISK Software. Report problems with
+the fork in [this repository](https://github.com/risksoftwa-re/SQFvm/issues), not upstream.
+
+Regular expressions use [Boost.Regex](https://github.com/boostorg/regex) (Boost Software License).
+Command names and argument types of the simulated commands come from
+[acemod/arma3-wiki](https://github.com/acemod/arma3-wiki).

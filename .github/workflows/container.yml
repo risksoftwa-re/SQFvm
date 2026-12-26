@@ -1,44 +1,41 @@
-name: Build Docker container
+name: Container image
 
-on: [ workflow_dispatch ]
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to publish the image under, besides latest
+        type: string
+        required: false
+
+permissions:
+  contents: read
 
 jobs:
   build_container:
-    name: Build container
-    runs-on: ubuntu-24.04
+    name: Build and push
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - id: string
-        uses: ASzc/change-string-case-action@v8
-        with:
-          string: ${{ github.repository_owner }}
-
-      - name: Build x64 binary
-        run: mkdir build && cd build && cmake .. && cmake --build . --parallel 2 --target sqfvm
-        env:
-          CC: clang
-          CXX: clang++
+      - name: Build
+        run: docker build -f docker/Dockerfile -t sqfvm .
 
       - name: Sanity check
-        run: build/sqfvm --version
+        run: docker run --rm sqfvm --sqf "diag_log productVersion"
 
-      - name: Move binary to docker directory
-        run: mv build/sqfvm docker/
-
-      - name: Login to GitHub Container Registry
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.repository_owner }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build & push
-        uses: docker/build-push-action@v7
-        with:
-          context: docker
-          push: true
-          tags: ghcr.io/${{ steps.string.outputs.lowercase }}/sqfvm:latest
+      - name: Push to GitHub Container Registry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          for tag in latest $TAG; do
+            docker tag sqfvm "$image:$tag"
+            docker push "$image:$tag"
+          done

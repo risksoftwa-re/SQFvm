@@ -59,6 +59,12 @@ public:
     std::vector<command>::const_iterator commands_end() const { return m_commands.end(); }
     sqf::runtime::runtime& runtime() const { return m_runtime; }
 
+    void request_exit()
+    {
+        m_thread_die = true;
+        m_exit = true;
+    }
+
     void context_selected(std::shared_ptr<sqf::runtime::context> sptr) { m_context_selected = sptr; }
     std::shared_ptr<sqf::runtime::context> context_selected() const { return m_context_selected.lock(); }
     void print_welcome();

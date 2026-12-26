@@ -44,7 +44,7 @@ November 2026, based on upstream commit `ed9f5f5`:
 
 Later the same month:
 
-- **Every command exists:** `tools/generate_simulated_ops.py` writes `src/operators/ops_simulated.cpp`
+- **Every command exists** (as of the data used then): `tools/generate_simulated_ops.py` writes `src/operators/ops_simulated.cpp`
   from the acemod/arma3-wiki data. It covers 3,076 syntaxes with their documented argument types and a
   default return value of the documented type.
   - These handlers apply only where no real implementation exists.
@@ -115,13 +115,25 @@ World model (also November 2026):
   - `createMarker` never creating its marker.
   - A crew model that could not seat units.
 
-Known differences from the engine:
+December 2026:
 
-- The world is flat at height 0 with no terrain objects, water or physics. AI, pathing, UI, sound,
-  cameras, damage from weapons and object load capacity are simulated: those commands accept their
-  documented arguments and return defaults.
-- `typeOf player` is empty unless the loaded config defines the player's class.
-- Seeded `random` and `hashValue` are deterministic but differ from the engine's undocumented values.
-- `#delete` and `#str` of HashMap objects are not run.
-- String commands work on bytes, not Unicode characters.
-- HashMap iteration order differs from the engine's.
+- **Upstream merge:** up to `SQFvm/runtime` `e116c84`: SQF event handler registry with `triggerEvent__`,
+  preprocessor `#if`, named variadic macros and case-insensitive directives, config parser Arma 3
+  compatibility, `decayGraphValues`, ISO-8859-1 `toLowerANSI`/`toUpperANSI`, `parseNumber` of booleans,
+  copied HashMap array keys, a stricter Bison build and runtime hooks for language servers and debuggers.
+  - The November work above had not reached `master`; it is included now.
+  - Where both sides added a command, one implementation was kept.
+  - The engine events this fork raises now go through upstream's event registry, so
+    `getEventHandlerInfo` and `triggerEvent__` see the same handlers. `addMPEventHandler ["MPKilled"]`
+    now fires.
+- **New:** `compileScript`, `configOf`, array `select [start]` without a count (2.14).
+- **Fixes:**
+  - Upstream's preprocessor stopped expanding macros after a string with doubled quotes, which stopped
+    every CBA_A3 test from running.
+  - `__GAME_VER__`, `__GAME_VER_MAJ__`, `__GAME_VER_MIN__` and `__GAME_BUILD__` expanded to names of C
+    macros.
+  - `--interactive` never quit on `exit`, and looped forever at the end of piped input.
+- **Releases and docs:** CI actions are pinned (every earlier workflow run of the fork failed at startup), releases also
+  publish the container image, and there is a generated [command reference](docs/COMMANDS.md).
+
+Known differences from the engine are listed in [docs/DIFFERENCES.md](docs/DIFFERENCES.md).
