@@ -107,6 +107,11 @@ namespace
                 conf = *opt;
             }
         }
+        else if (auto found = runtime.confighost().root() / "CfgVehicles" / type; !found.empty())
+        {
+            // Without --check-classnames a loaded class is still used, so typeOf and configOf know it.
+            conf = *found;
+        }
         auto veh = object::create(runtime, conf, true);
         veh->position({
             position->at(0).data<d_scalar, float>() + random_offset(radius),
@@ -149,6 +154,11 @@ namespace
             {
                 conf = *opt;
             }
+        }
+        else if (auto found = runtime.confighost().root() / "CfgVehicles" / type; !found.empty())
+        {
+            // Without --check-classnames a loaded class is still used, so typeOf and configOf know it.
+            conf = *found;
         }
         auto veh = object::create(runtime, conf, true);
         veh->position({
@@ -318,6 +328,11 @@ namespace
                 conf = *opt;
             }
         }
+        else if (auto found = runtime.confighost().root() / "CfgVehicles" / type; !found.empty())
+        {
+            // Without --check-classnames a loaded class is still used, so typeOf and configOf know it.
+            conf = *found;
+        }
         auto veh = object::create(runtime, conf, false);
         veh->position({
             position->at(0).data<d_scalar, float>() + random_offset(radius),
@@ -419,6 +434,11 @@ namespace
             {
                 conf = *opt;
             }
+        }
+        else if (auto found = runtime.confighost().root() / "CfgVehicles" / type; !found.empty())
+        {
+            // Without --check-classnames a loaded class is still used, so typeOf and configOf know it.
+            conf = *found;
         }
         auto veh = object::create(runtime, conf, false);
         auto obj = std::make_shared<d_object>(veh);

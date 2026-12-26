@@ -612,7 +612,7 @@ namespace
             runtime.__logmsg(err::ExpectedMinimumArraySizeMissmatch(runtime.context_active().current_frame().diag_info_from_position(), 1, arr.size()));
             return {};
         }
-        else if (arr.size() != 2)
+        else if (arr.size() > 2)
         {
             runtime.__logmsg(err::ExpectedArraySizeMissmatchWeak(runtime.context_active().current_frame().diag_info_from_position(), 2, arr.size()));
         }
@@ -653,9 +653,9 @@ namespace
         }
         else
         {
-            return value(std::make_shared<d_array>());
+            // count is optional since 2.14: everything from start to the end.
+            return value(std::vector<value>(vec.begin() + start, vec.end()));
         }
-
     }
     value select_array_code(runtime& runtime, value::cref left, value::cref right)
     {

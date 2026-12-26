@@ -4,6 +4,7 @@
 #include "../runtime/value.h"
 #include "../runtime/logging.h"
 #include "../runtime/runtime.h"
+#include "../runtime/fileio.h"
 #include "../runtime/sqfop.h"
 #include "../runtime/d_array.h"
 #include "../runtime/d_boolean.h"
@@ -391,6 +392,48 @@ namespace
     }
 }
 
+namespace
+{
+    /// compileScript [path, final, prefixHeader] (2.02): compile or compileFinal of prefixHeader and the
+    /// preprocessed file. SQF bytecode (.sqfc) files are not read.
+    value compilescript_array(runtime& runtime, value::cref right)
+    {
+        auto params = right.data<d_array>();
+        if (params->size() < 1 || params->size() > 3 || !params->at(0).is<t_string>()
+            || (params->size() > 1 && !params->at(1).is<t_boolean>()) || (params->size() > 2 && !params->at(2).is<t_string>()))
+        {
+            runtime.__logmsg(err::ErrorMessage(runtime.context_active().current_frame().diag_info_from_position(), "compileScript", "expected [path, final, prefixHeader]"));
+            return {};
+        }
+        const auto requested = params->at(0).data<d_string, std::string>();
+        auto file = runtime.fileio().get_info(requested, runtime.context_active().current_frame().diag_info_from_position().path);
+        if (!file.has_value())
+        {
+            runtime.__logmsg(err::FileNotFound(runtime.context_active().current_frame().diag_info_from_position(), requested));
+            return {};
+        }
+        auto text = runtime.parser_preprocessor().preprocess(runtime, *file);
+        if (!text.has_value())
+        {
+            runtime.__runtime_error() = true;
+            return {};
+        }
+        const auto prefix = params->size() > 2 ? params->at(2).data<d_string, std::string>() : std::string();
+        auto compiled = runtime.parser_sqf().parse(runtime, prefix + *text, *file);
+        if (!compiled.has_value())
+        {
+            runtime.__runtime_error() = true;
+            return {};
+        }
+        auto code = std::make_shared<d_code>(*compiled);
+        if (params->size() > 1 && params->at(1).data<d_boolean, bool>())
+        {
+            code->make_final();
+        }
+        return value(code);
+    }
+}
+
 void sqf::operators::ops_system_extra(::sqf::runtime::runtime& runtime)
 {
     using namespace sqf::runtime::sqfop;
@@ -398,6 +441,7 @@ void sqf::operators::ops_system_extra(::sqf::runtime::runtime& runtime)
     runtime.register_sqfop(unary("for", t_array(), "for [{init}, {condition}, {step}]: the C-style for loop.", for_array));
     runtime.register_sqfop(binary(4, "do", t_for_c(), t_code(), "Runs the C-style for loop.", do_for_c_code));
     runtime.register_sqfop(unary("fileExists", t_string(), "True if the file exists in the virtual file system.", fileexists_string));
+    runtime.register_sqfop(unary("compileScript", t_array(), "compileScript [path, final, prefixHeader]: compiles the preprocessed file.", compilescript_array));
     runtime.register_sqfop(unary("localize", t_string(), "Text of the stringtable.xml key, or an empty string.", localize_string));
     runtime.register_sqfop(unary("isLocalized", t_string(), "True if stringtable.xml has the key.", islocalized_string));
     runtime.register_sqfop(unary("publicVariable", t_string(), "SQF-VM is a single machine, so there is nobody to send the variable to.",

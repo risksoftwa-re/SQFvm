@@ -1,5 +1,7 @@
 #include "ops_config_extra.h"
 #include "d_config.h"
+#include "d_object.h"
+#include "object.h"
 #include "../runtime/value.h"
 #include "../runtime/logging.h"
 #include "../runtime/runtime.h"
@@ -182,6 +184,18 @@ namespace
         return nav->value.data_try<d_string, std::string>(std::string());
     }
 
+    /// configOf object (2.00): the CfgVehicles class of the object, or configNull.
+    value configof_object(runtime& runtime, value::cref right)
+    {
+        auto object = right.data<d_object>();
+        if (object->is_null())
+        {
+            return config();
+        }
+        auto entry = runtime.confighost().root() / "CfgVehicles" / std::string(object->value()->config().name());
+        return entry.empty() ? value(config()) : value(*entry);
+    }
+
     value mission_attribute(runtime& runtime, const std::string& attribute)
     {
         auto root = runtime.confighost().root() / mission_config_class;
@@ -236,6 +250,7 @@ void sqf::operators::ops_config_extra(::sqf::runtime::runtime& runtime)
     runtime.register_sqfop(unary("getMissionConfigValue", t_array(), "getMissionConfigValue [attribute, defaultValue]", getmissionconfigvalue_array));
     runtime.register_sqfop(unary("getMissionConfig", t_string(), "Config entry of a mission attribute.", getmissionconfig_string));
     runtime.register_sqfop(unary("getTextRaw", t_config(), "Text of a config entry as written, without localisation.", gettextraw_config));
+    runtime.register_sqfop(unary("configOf", t_object(), "CfgVehicles class of the object, or configNull when the class is not loaded.", configof_object));
     runtime.register_sqfop(unary("configHierarchy", t_array(), "configHierarchy [config, classesOnly, includeBases, reversedOrder, configNames]", confighierarchy_array));
     runtime.register_sqfop(unary("configClasses", t_array(), "configClasses [config, depth, includeInherited, allSubclasses, classNames]", configclasses_array));
 }

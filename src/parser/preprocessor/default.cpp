@@ -4,6 +4,7 @@
 #include "../../runtime/fileio.h"
 #include "../../runtime/value.h"
 #include "../../runtime/d_scalar.h"
+#include "../../runtime/version.h"
 #include "../../runtime/d_string.h"
 
 #include <algorithm>
