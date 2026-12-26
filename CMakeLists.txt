@@ -9,6 +9,8 @@ set(CMAKE_MACOSX_RPATH 1)
 # Enable multithreaded compilation in MSVC
 if (MSVC)
   add_definitions(/MP /W4 /wd4100 /bigobj)
+  # The VM needs more than the 1 MB Windows default; 8 MB matches Linux
+  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} /STACK:8388608")
 else()
   add_definitions(-Wall -Wno-unknown-pragmas)
 
