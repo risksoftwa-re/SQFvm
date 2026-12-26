@@ -1,0 +1,10 @@
+[package]
+name = "sqf-cmds-flow"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+sqf-core.workspace = true
+sqf-vm.workspace = true

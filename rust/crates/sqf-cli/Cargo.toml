@@ -1,0 +1,15 @@
+[package]
+name = "sqf-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+sqf-runtime.workspace = true
+sqf-core.workspace = true
+sqf-vm.workspace = true
+
+[[bin]]
+name = "sqfvm-rs"
+path = "src/main.rs"

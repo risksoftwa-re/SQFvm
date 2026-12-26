@@ -1,0 +1,18 @@
+[package]
+name = "sqf-runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+sqf-core.workspace = true
+sqf-vm.workspace = true
+sqf-config.workspace = true
+sqf-preprocessor.workspace = true
+sqf-cmds-base.workspace = true
+sqf-cmds-collections.workspace = true
+sqf-cmds-string.workspace = true
+sqf-cmds-flow.workspace = true
+sqf-cmds-config.workspace = true
+sqf-cmds-host.workspace = true

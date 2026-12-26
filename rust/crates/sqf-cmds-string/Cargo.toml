@@ -1,0 +1,11 @@
+[package]
+name = "sqf-cmds-string"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+sqf-core.workspace = true
+sqf-vm.workspace = true
+regex.workspace = true
