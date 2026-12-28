@@ -75,7 +75,9 @@ jobs:
       - name: Build
         run: |
           cmake -B build -A ${{ matrix.cmake_arch }}
-          cmake --build build --config Release --parallel $env:NUMBER_OF_PROCESSORS
+          # Only the program: it is all these jobs test and upload, and each library target would
+          # compile every source file again. The Linux jobs still build the libraries.
+          cmake --build build --config Release --target sqfvm --parallel $env:NUMBER_OF_PROCESSORS
 
       - name: Upload binaries
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
