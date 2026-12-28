@@ -16,7 +16,7 @@ concurrency:
 jobs:
   scan:
     name: Security scan
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     env:
       # Set on pull requests, which only fail on what they add. The weekly run checks everything.
       BASE: ${{ github.event.pull_request.base.sha }}

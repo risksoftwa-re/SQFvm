@@ -10,7 +10,7 @@ on:
 jobs:
   parser-regeneration:
     name: Generated parsers are current
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -24,7 +24,7 @@ jobs:
 
   linux:
     name: Linux x64 (${{ matrix.compiler.name }})
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     strategy:
       fail-fast: false
       matrix:
@@ -62,7 +62,7 @@ jobs:
 
   windows:
     name: Windows ${{ matrix.arch }}
-    runs-on: windows-latest
+    runs-on: blacksmith-4vcpu-windows-2025
     strategy:
       fail-fast: false
       matrix:
@@ -103,7 +103,7 @@ jobs:
     needs: [parser-regeneration, linux, windows]
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     permissions:
       contents: write          # required to create releases & tags
     steps:
