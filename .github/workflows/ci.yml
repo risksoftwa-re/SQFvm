@@ -7,6 +7,12 @@ on:
   merge_group:
   workflow_dispatch:
 
+# A new push to a pull request cancels the run it replaces. Other runs have a group of their own, so
+# nothing on the main branch is cancelled or made to wait.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   parser-regeneration:
     name: Generated parsers are current
